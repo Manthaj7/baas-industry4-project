@@ -1,6 +1,7 @@
 # FILE: app.py
 import streamlit as st
 import pandas as pd
+import data_engine  # <--- THIS IS THE KEY FIX (Import your generator)
 import tab_executive
 import tab_geospatial
 import tab_forensic
@@ -43,17 +44,25 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # ==========================================
-# 2. DATA LOADER
+# 2. DATA LOADER (UPDATED TO AUTO-GENERATE)
 # ==========================================
 @st.cache_data
 def load_data():
+    # Try to load the file normally
     try:
         df = pd.read_csv('baas_simulation_data.csv')
-        df['Timestamp'] = pd.to_datetime(df['Timestamp'])
-        return df
     except FileNotFoundError:
-        st.error("🚨 Data file not found. Please run 'data_engine.py' first to generate the simulation data.")
-        return None
+        # IF FILE IS MISSING (Like on Streamlit Cloud), GENERATE IT INSTANTLY!
+        st.warning("⚠️ Data file missing. Generating new simulation data... (Please Wait)")
+        
+        # Call the function from data_engine.py
+        data_engine.generate_simulation_data()
+        
+        # Load the newly created file
+        df = pd.read_csv('baas_simulation_data.csv')
+        
+    df['Timestamp'] = pd.to_datetime(df['Timestamp'])
+    return df
 
 df = load_data()
 
@@ -86,7 +95,6 @@ if df is not None:
     # 4. MAIN DASHBOARD LAYOUT
     # ==========================================
     
-    # --- UPDATED TITLE AS REQUESTED ---
     st.title("⚡ AI-Driven Optimized BaaS Network")
     st.markdown("### Strategic Fleet & Energy Management System")
     
